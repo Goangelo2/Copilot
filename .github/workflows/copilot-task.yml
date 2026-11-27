@@ -1,0 +1,30 @@
+name: Copilot CLI Task
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  copilot-requests: write
+
+jobs:
+  copilot-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+
+      - name: Install Copilot CLI
+        run: npm install -g @github/copilot
+
+      - name: Run Copilot
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          copilot -p "Résume les changements du dernier commit avec git show HEAD" \
+            -s \
+            --allow-tool='shell(git show:*)' \
+            --no-ask-user
