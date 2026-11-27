@@ -1,0 +1,129 @@
+name: Copilot Safe Real API Test & Fix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  copilot-requests: write # 🔑 OBLIGATOIRE pour Copilot CLI
+
+jobs:
+  copilot-job:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      # 1. Récupération du projet
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2. Installation Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # 3. Installation Python
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # 4. Installation Copilot CLI
+      - name: Install Copilot CLI
+        run: npm install -g @github/copilot
+
+      # 5. Installation des dépendances
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest
+
+          if [ -f GOANGEL/requirements.txt ]; then
+            python -m pip install -r GOANGEL/requirements.txt
+          fi
+
+      # 6. Vérification du projet
+      - name: Verify project
+        run: |
+          if [ ! -d GOANGEL ]; then
+            echo "ERREUR : dossier GOANGEL introuvable"
+            exit 1
+          fi
+          echo "Projet GOANGEL détecté."
+
+      # 7. Analyse et correction Copilot
+      - name: Run Copilot (Automatic Model Selection)
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # 🔑 Token automatique
+          BZZOIRO_API_KEY: ${{ secrets.BZZOIRO_API_KEY }}
+        run: |
+          cd GOANGEL
+          
+          copilot \
+            --model gpt-4.1 \
+            -p "Analyse intégralement le projet.
+
+          OBJECTIFS :
+          1. Inspecte tous les fichiers Python.
+          2. Analyse les dépendances.
+          3. Identifie les bugs avérés.
+          4. Exécute les tests pytest.
+          5. Utilise BZZOIRO_API_KEY uniquement lorsque les tests API le nécessitent.
+          6. Corrige uniquement les bugs confirmés.
+          7. Relance les tests après correction.
+          8. Vérifie les erreurs restantes.
+
+          SÉCURITÉ :
+          - Aucun commit.
+          - Aucun push.
+          - Aucune suppression de fichier.
+          - Ne révèle jamais les secrets.
+          - Ne modifie pas les fichiers sans bug avéré.
+          - Travaille uniquement dans le projet.
+          - Fournis un rapport final." \
+            --allow-tool='read' \
+            --allow-tool='write' \
+            --allow-tool='shell(pytest)' \
+            --allow-tool='shell(python)' \
+            --allow-tool='shell(pip)' \
+            --deny-tool='shell(git)' \
+            --deny-tool='shell(rm)' \
+            --deny-tool='shell(sudo)' \
+            --deny-tool='shell(curl)' \
+            --deny-tool='shell(wget)' \
+            --secret-env-vars=BZZOIRO_API_KEY \
+            --no-ask-user
+
+      # 8. Tests Python finaux
+      - name: Run final Python tests
+        working-directory: GOANGEL
+        run: |
+          if [ -d tests ]; then
+            python -m pytest tests -v
+          else
+            python -m pytest -v
+          fi
+
+      # 9. Création du ZIP
+      - name: Create ZIP Artifact
+        if: always()
+        run: |
+          zip -r code-corrige-reel.zip GOANGEL \
+            -x "*/.git/*" \
+               "*/.venv/*" \
+               "*/__pycache__/*" \
+               "*/.pytest_cache/*" \
+               "*/.env" \
+               "*/.env.*" \
+               "*/node_modules/*"
+
+      # 10. Publication du ZIP
+      - name: Upload Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: projet-corrige-reel
+          path: code-corrige-reel.zip
+          if-no-files-found: error
+          retention-days: 7
