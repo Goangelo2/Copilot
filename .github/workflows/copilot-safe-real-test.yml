@@ -38,7 +38,7 @@ jobs:
           BZZOIRO_API_KEY: ${{ secrets.BZZOIRO_API_KEY }} # 🔑 Injection de votre secret
         run: |
           # Utilisation du modèle claude-3-5-sonnet (vous pouvez changer par gpt-4o)
-          copilot --model claude-3-5-sonnet \
+          copilot --model claude-sonnet-5.5 \
             -p "Analyse le projet dans le dossier GOANGEL. Exécute les tests réels en utilisant la variable d'environnement BZZOIRO_API_KEY. Corrige uniquement les bugs avérés dans le code Python. Ne fais AUCUN commit. Laisse les fichiers corrigés dans le dossier de travail." \
             --allow-tool='shell(pytest)' \
             --allow-tool='shell(python)' \
