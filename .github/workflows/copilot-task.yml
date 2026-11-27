@@ -1,19 +1,18 @@
-name: Copilot Full Power
+name: Copilot Test, Fix & Artifact
 
 on:
-  workflow_dispatch:
+  workflow_dispatch: 
 
-permissions: write-all
+permissions:
+  contents: read          # Pas besoin d'écriture, on ne fait pas de commit
+  copilot-requests: write
 
 jobs:
   copilot-job:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
+        uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -23,14 +22,19 @@ jobs:
       - name: Install Copilot CLI
         run: npm install -g @github/copilot
 
-      - name: Config Git
-        run: |
-          git config --global user.name "GitHub Copilot Agent"
-          git config --global user.email "copilot@github.com"
-
-      - name: Run Copilot (Autonomous Mode)
+      - name: Run Copilot (Test & Fix)
         env:
           COPILOT_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          copilot -p "Crée un fichier 'hello-copilot.md' avec un message de bienvenue, puis ajoute-le à git, commit-le et push-le sur la branche main." \
-            --yolo
+          copilot -p "Analyse tous les fichiers du projet. Si des tests existent, exécute-les. Corrige tous les bugs ou erreurs que tu trouves dans le code. Si des tests n'existent pas, crée-en pour vérifier le code. NE FAIS SURTOUT AUCUN COMMIT ET AUCUN PUSH. Laisse les fichiers modifiés dans le dossier de travail." --yolo
+
+      - name: Create ZIP Artifact
+        run: |
+          # Crée un ZIP en excluant les dossiers Git pour garder un fichier propre
+          zip -r code-corrige.zip . -x "*.git*" -x ".github/*"
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: projet-corrige
+          path: code-corrige.zip
