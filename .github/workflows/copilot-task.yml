@@ -1,9 +1,9 @@
 name: Copilot Full Power
 
 on:
-  workflow_dispatch: # Lancement manuel uniquement pour éviter les boucles infinies
+  workflow_dispatch:
 
-permissions: write-all # 🔥 Donne TOUS les droits (code, PR, issues, actions...)
+permissions: write-all
 
 jobs:
   copilot-job:
@@ -12,18 +12,18 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
         with:
-          fetch-depth: 0 # Récupère tout l'historique Git
-          token: ${{ secrets.GITHUB_TOKEN }} # Permet de push avec ce token
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22 # Assure une version récente de Node
+          node-version: 22
 
       - name: Install Copilot CLI
         run: npm install -g @github/copilot
 
-      - name: Config Git (pour les commits)
+      - name: Config Git
         run: |
           git config --global user.name "GitHub Copilot Agent"
           git config --global user.email "copilot@github.com"
@@ -32,6 +32,5 @@ jobs:
         env:
           COPILOT_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # --yolo donne l'autorisation à Copilot d'exécuter TOUTES les commandes shell sans demander
           copilot -p "Crée un fichier 'hello-copilot.md' avec un message de bienvenue, puis ajoute-le à git, commit-le et push-le sur la branche main." \
             --yolo
