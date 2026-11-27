@@ -1,0 +1,63 @@
+name: Copilot Safe Real API Test & Fix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read          # Sécurité : Copilot ne peut pas faire de commit
+  copilot-requests: write
+
+jobs:
+  copilot-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Copilot CLI
+        run: npm install -g @github/copilot
+
+      - name: Install Python dependencies
+        run: |
+          # Installation des dépendances dans le sous-dossier GOANGEL
+          if [ -f GOANGEL/requirements.txt ]; then pip install -r GOANGEL/requirements.txt; fi
+
+      - name: Run Copilot (Safe Mode + Real API)
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BZZOIRO_API_KEY: ${{ secrets.BZZOIRO_API_KEY }} # 🔑 Injection de votre secret
+        run: |
+          # Utilisation du modèle claude-3-5-sonnet (vous pouvez changer par gpt-4o)
+          copilot --model claude-3-5-sonnet \
+            -p "Analyse le projet dans le dossier GOANGEL. Exécute les tests réels en utilisant la variable d'environnement BZZOIRO_API_KEY. Corrige uniquement les bugs avérés dans le code Python. Ne fais AUCUN commit. Laisse les fichiers corrigés dans le dossier de travail." \
+            --allow-tool='shell(pytest)' \
+            --allow-tool='shell(python)' \
+            --allow-tool='shell(pip)' \
+            --allow-tool='write' \
+            --deny-tool='shell(git)' \
+            --deny-tool='shell(rm)' \
+            --deny-tool='shell(sudo)' \
+            --deny-tool='shell(curl)' \
+            --deny-tool='shell(wget)' \
+            --no-ask-user
+
+      - name: Create ZIP Artifact
+        run: |
+          # Crée le ZIP en excluant les fichiers inutiles (git, github)
+          zip -r code-corrige-reel.zip . -x "*.git*" -x ".github/*"
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: projet-corrige-reel
+          path: code-corrige-reel.zip
