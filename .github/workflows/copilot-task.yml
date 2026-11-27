@@ -1,12 +1,9 @@
-name: Copilot CLI Task
+name: Copilot Full Power
 
 on:
-  push:
-  workflow_dispatch:
+  workflow_dispatch: # Lancement manuel uniquement pour éviter les boucles infinies
 
-permissions:
-  contents: read
-  copilot-requests: write
+permissions: write-all # 🔥 Donne TOUS les droits (code, PR, issues, actions...)
 
 jobs:
   copilot-job:
@@ -15,16 +12,26 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
         with:
-          fetch-depth: 2
+          fetch-depth: 0 # Récupère tout l'historique Git
+          token: ${{ secrets.GITHUB_TOKEN }} # Permet de push avec ce token
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22 # Assure une version récente de Node
 
       - name: Install Copilot CLI
         run: npm install -g @github/copilot
 
-      - name: Run Copilot
-        env:
-          COPILOT_GITHUB_TOKEN: ${{ github.token }}
+      - name: Config Git (pour les commits)
         run: |
-          copilot -p "Résume les changements du dernier commit avec git show HEAD" \
-            -s \
-            --allow-tool='shell(git show:*)' \
-            --no-ask-user
+          git config --global user.name "GitHub Copilot Agent"
+          git config --global user.email "copilot@github.com"
+
+      - name: Run Copilot (Autonomous Mode)
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # --yolo donne l'autorisation à Copilot d'exécuter TOUTES les commandes shell sans demander
+          copilot -p "Crée un fichier 'hello-copilot.md' avec un message de bienvenue, puis ajoute-le à git, commit-le et push-le sur la branche main." \
+            --yolo
